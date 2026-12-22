@@ -1,0 +1,15 @@
+# Han Agent Lab default .gitignore
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+node_modules/
+dist/
+build/
+.DS_Store
