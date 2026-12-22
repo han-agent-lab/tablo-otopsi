@@ -1,42 +1,76 @@
-# Tablo Otopsi
+# Tablo Otopsi (`tablo-otopsi`)
 
-`tablo-otopsi`, küçük ve orta ölçekli işletmelerin kritik iş mantığını barındıran `.xlsx` ve
-`.csv` tablolarını inceleyen sıfır bağımlılıklı bir Python 3.12 CLI aracıdır.
+![Status: In Progress](https://img.shields.io/badge/status-in%20progress-yellow)
 
-## Özellikler
+Tablo Otopsi is a zero-dependency Python 3.12 CLI tool designed to audit critical business logic embedded in `.xlsx` and `.csv` spreadsheets used by SMBs. It uncovers hidden columns, external links, conditional formula chains, and hardcoded overrides, then translates spreadsheet logic into standalone Python code. By running the generated code in shadow mode against historical data, it produces row-by-row diff reports, Turkish behavior specifications, "Do Not Touch" risk lists, and automated `pytest` suites covering edge cases.
 
-- **Sıfır Çalışma Zamanı Bağımlılığı:** Yalnızca Python 3.12 standart kütüphanesi (`zipfile`,
-  `xml.etree.ElementTree`, `csv`, `argparse`, `ast`, `dataclasses`, `json`, `pathlib`) kullanır.
-- **Derin Tablo Analizi:** Gizli sütun/satır/sayfaları, dış bağlantıları, tanımlı adları,
-  koşullu formül zincirlerini ve elle yazılmış istisnaları (manual override) tespit eder.
-- **Risk Sıralaması:** Hücre düzeyinde bağımlılık grafiği ve etki yarıçapı (blast radius) ile
-  0–100 puanlı "Bu Hücreye Dokunma" listesi üretir.
-- **Gölge Çalıştırma ve Çıktılar:** Tablo mantığını bağımsız Python koduna dönüştürür, geçmiş
-  veri üzerinde paralel çalıştırarak satır/sütun bazında fark raporu, Türkçe davranış
-  spesifikasyonu ve uç durumlu `pytest` paketi üretir.
+## Implemented Features
 
-## Proje Yapısı
+Only the foundation completed in **T1** is currently available:
 
-```text
-src/tablo_otopsi/
-  __init__.py
-  models.py          # Çekirdek veri modelleri
-tests/
-  __init__.py
-  fixtures_xlsx.py   # Saf Python ZIP+XML tabanlı .xlsx test üreticisi
-  test_models.py     # Model ve fixture birim testleri
-```
+- **Project skeleton**: Standard `src/` layout configured with `pyproject.toml` for Python 3.12 (`tablo_otopsi` package).
+- **Core data models** (`src/tablo_otopsi/models.py`): Typed dataclasses representing spreadsheet structures and audit primitives.
+- **Test fixture generator** (`tests/fixtures_xlsx.py`): Helper utilities for building synthetic `.xlsx` files for testing without external spreadsheet dependencies.
+- **Model unit tests** (`tests/test_models.py`): Baseline test coverage verifying the core data models.
 
-## Geliştirme
+## Roadmap
+
+Planned features not yet implemented:
+
+- **Pure-Python OOXML (`.xlsx`) and CSV reader** (T2)
+- **Excel formula AST parser and pattern normalizer** (T3)
+- **Dependency graph, structural auditor, and "Do Not Touch" risk engine** (T4)
+- **Deterministic Excel AST formula evaluator** (T5)
+- **Standalone Python logic generator and parallel shadow runner** (T6)
+- **Behavior specification, risk report, and edge-case `pytest` generator** (T7)
+- **CLI interface, end-to-end SMB integration tests, and final documentation** (T8)
+
+## Installation and Usage
+
+Requires Python 3.12. Runtime uses only the Python standard library (`zipfile`, `xml.etree.ElementTree`, `csv`, `argparse`, `ast`, `dataclasses`, `json`, `pathlib`).
 
 ```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
+```
+
+The CLI entry point is planned for **T8**. At the current stage, the repository exposes the core models and test fixtures:
+
+```text
+.gitignore
+README.md
+pyproject.toml
+src/tablo_otopsi/__init__.py
+src/tablo_otopsi/models.py
+tests/__init__.py
+tests/fixtures_xlsx.py
+tests/test_models.py
+```
+
+## Testing and Linting
+
+Run the test suite:
+
+```bash
 pytest -q
+```
+
+Run static analysis and formatting checks:
+
+```bash
 ruff check .
 ```
 
-## Planlanan CLI Komutları
+## Development Progress
 
-- `tablo-otopsi inspect <dosya>` — Tablo yapısını, riskli hücreleri ve bulguları raporlar.
-- `tablo-otopsi replay <dosya>` — Üretilen Python mantığını geçmiş veriyle gölge çalıştırır.
-- `tablo-otopsi export <dosya>` — Davranış spesifikasyonu, JSON raporları, kod ve test üretir.
+| ID | Task | Status |
+| :--- | :--- | :--- |
+| T1 | Project skeleton, core models, and `.xlsx` test generator | Done |
+| T2 | Pure-Python OOXML (`.xlsx`) and CSV reader layer | Pending |
+| T3 | Excel formula AST parser and pattern normalizer | Pending |
+| T4 | Dependency graph, structural auditor, and "Do Not Touch" risk engine | Pending |
+| T5 | Deterministic Excel AST formula evaluator | Pending |
+| T6 | Standalone Python logic generator and parallel shadow runner | Pending |
+| T7 | Behavior specification, risk report, and edge-case `pytest` generator | Pending |
+| T8 | CLI interface, end-to-end SMB integration tests, and documentation | Pending |
