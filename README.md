@@ -1,114 +1,95 @@
 # Tablo Otopsi (`tablo-otopsi`)
 
-**Tablo Otopsi**, küçük ve orta ölçekli işletmelerin kritik iş mantığını barındıran `.xlsx` ve `.csv` tablolarını inceleyip gizli sütunları, dış bağlantıları, koşullu formül zincirlerini ve elle yazılmış istisnaları ortaya çıkaran sıfır bağımlılıklı bir Python 3.12 CLI aracıdır.
+![Status: Completed](https://img.shields.io/badge/status-Completed-brightgreen)
+![Python: 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![Dependencies: Zero](https://img.shields.io/badge/dependencies-zero%20runtime-informational)
 
-Tablo mantığını bağımsız Python koduna dönüştürür, geçmiş veri üzerinde paralel (shadow) çalıştırarak satır bazında kök nedenli fark raporu çıkarır ve beraberinde Türkçe davranış spesifikasyonu, **"Bu Hücreye Dokunma"** risk listesi ve uç durumları kapsayan otomatik `pytest` paketi üretir.
+Small and medium-sized businesses often accumulate critical pricing, approval, and operational logic inside `.xlsx` and `.csv` spreadsheets that lack version control, tests, or clear documentation. **Tablo Otopsi** is a zero-dependency Python 3.12 CLI tool that parses these workbooks directly, exposes hidden columns, external links, conditional formula chains, and manual overrides, transpiles the extracted logic into standalone Python code, runs it in shadow mode against historical rows to produce a row-by-row diff report, and generates a Turkish behavioral specification, a "Do Not Touch This Cell" risk register, and an edge-case `pytest` suite.
 
-## Özellikler
+## Features
 
-- **Sıfır Çalışma Zamanı Bağımlılığı:** Yalnızca Python 3.12 standart kütüphanesini (`zipfile`, `xml.etree.ElementTree`, `csv`, `argparse`, `ast`, `dataclasses`, `json`, `pathlib`) kullanır.
-- **OOXML (`.xlsx`) ve `.csv` Ayrıştırıcı:** Paylaşımlı metinler, paylaşımlı/tekil formüller, önbellek değerleri, gizli sayfa/satır/sütunlar, tanımlı adlar ve dış bağlantıları okur.
-- **Formül AST ve Örüntü Normalleştirici:** Excel formüllerini sözcükleyip AST'ye dönüştürür, satırlar arası kıyaslama için göreli örüntü normalleştirme yapar ve `IF` / `IFS` / `IFERROR` koşullu dallarını/eşiklerini çıkarır.
-- **Bağımlılık Grafiği ve Risk Motoru:** Hücre düzeyinde yönlü bağımlılık grafiği, Tarjan SCC tabanlı döngü tespiti, etki yarıçapı (blast radius) hesabı ve 0–100 risk puanlı `Bu Hücreye Dokunma` sıralaması üretir.
-- **Deterministik Değerlendirici:** Excel hata yayılımı (`#DIV/0!`, `#VALUE!`, `#REF!`, `#N/A` vb.) dahil temel mantıksal, matematiksel ve arama fonksiyonlarını topolojik sırada değerlendirir.
-- **Kod Üretimi ve Gölge Çalıştırma (Shadow Replay):** Baskın sütun formül örüntülerinden bağımsız `generated_logic.py` üretir ve eski tablo veya geçmiş `.csv` kayıtlarıyla karşılaştırıp kök neden (`MANUAL_OVERRIDE`, `FORMULA_DEVIATION`, `CACHED_VALUE_STALE`, `EXTERNAL_LINK_MISSING`, `FLOATING_POINT_DRIFT`) raporlar.
-- **Otomatik Spesifikasyon ve Test Üretimi:** Türkçe `behavior_spec.md`, makine okunabilir JSON raporları ve AST eşik değerlerinden (eşik-1, eşik, eşik+1) sentezlenen uç durumlu `test_generated_logic.py` oluşturur.
+- **Pure-Python `.xlsx` & `.csv` Ingestion (`loader.py`)**: Reads OOXML spreadsheets and CSV files using only the Python standard library (`zipfile`, `xml.etree.ElementTree`, `csv`), capturing values, formulas, hidden rows/columns, and workbook metadata.
+- **Formula AST Parser & Pattern Normalizer (`formula_parser.py`)**: Parses Excel formulas into an AST and normalizes structural patterns across rows to identify consistent business rules and spot manual deviations.
+- **Dependency Graph & Risk Auditor (`auditor.py`)**: Builds cell dependency graphs, detects structural anomalies (hidden columns, external links, hardcoded overrides, deep conditional chains), and produces a prioritized "Do Not Touch" risk list.
+- **Deterministic Formula Evaluator (`evaluator.py`)**: Evaluates parsed Excel formula ASTs deterministically to verify intermediate and final cell outputs without Excel.
+- **Standalone Python Transpiler & Shadow Runner (`transpiler.py`, `shadow.py`)**: Converts spreadsheet logic into standalone Python functions and executes them in parallel (shadow mode) against historical data, generating a row-by-row discrepancy report.
+- **Specification, Risk Report & Test Generator (`generator.py`)**: Emits a Turkish behavioral specification, a risk report for high-impact cells, and an automated `pytest` suite covering edge cases.
+- **CLI Interface (`cli.py`, `__main__.py`)**: Exposes the full inspection, transpilation, shadow-comparison, and artifact-generation pipeline from the command line.
 
-## Kurulum
-
-Python 3.12 veya üzeri gereklidir.
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
-
-## CLI Kullanımı
-
-Araç `tablo-otopsi` komutu veya `python -m tablo_otopsi` olarak çalıştırılabilir.
-
-### 1. İnceleme (`inspect`)
-
-Tablo yapısını, gizli öğeleri, dış bağlantıları ve yüksek riskli hücreleri özetler:
-
-```bash
-tablo-otopsi inspect satis_prim.xlsx
-tablo-otopsi inspect satis_prim.xlsx --json
-```
-
-### 2. Gölge Çalıştırma (`replay`)
-
-Baskın formül mantığını Python koduna dönüştürür ve çalışma kitabı ile isteğe bağlı geçmiş `.csv` kayıtları üzerinde paralel çalıştırır:
-
-```bash
-tablo-otopsi replay satis_prim.xlsx --sheet SatisPrim --history gecmis.csv
-tablo-otopsi replay satis_prim.xlsx --sheet SatisPrim --tolerance 1e-6 --strict --json
-```
-
-### 3. Dışa Aktarma (`export`)
-
-Tüm raporları, Türkçe davranış spesifikasyonunu, bağımsız Python mantık modülünü ve otomatik `pytest` paketini hedef dizine yazar:
-
-```bash
-tablo-otopsi export satis_prim.xlsx --out ./otopsi_raporu --sheet SatisPrim --history gecmis.csv
-tablo-otopsi export satis_prim.xlsx --out ./otopsi_raporu --strict
-```
-
-### Çıkış Kodları
-
-| Kod | Anlamı |
-| :---: | :--- |
-| `0` | Başarılı tamamlandı (`--strict` kipinde fark yok). |
-| `2` | Hatalı argüman, geçersiz tolerans, eksik sayfa veya okunamayan dosya. |
-| `3` | `--strict` kipinde gölge çalıştırma farkı tespit edildi. |
-
-## Üretilen Çıktılar
-
-`export` alt komutu hedef dizinde aşağıdaki dosyaları oluşturur:
-
-| Dosya | Açıklama |
-| :--- | :--- |
-| `audit_report.json` | Tüm denetim bulguları, döngüler, bağımlılık istatistikleri ve özet metrikler. |
-| `do_not_touch.json` | Risk puanına (0–100) ve etki yarıçapına göre sıralanmış **Bu Hücreye Dokunma** listesi. |
-| `shadow_diff.json` | Satır/hücre bazında beklenen vs. üretilen değerler ve kök neden dağılımı. |
-| `behavior_spec.md` | Sayfa şeması, girdi/çıktı sütunları, koşullu kurallar, gizli/dış bağlantılar ve risk özeti içeren Türkçe spesifikasyon. |
-| `generated_logic.py` | Tablo bağımlılığı olmadan çalıştırılabilen bağımsız Python mantık modülü (`calculate_row`). |
-| `test_generated_logic.py` | Geçmiş satır, eşik sınır (`eşik-1`, `eşik`, `eşik+1`), sıfır/negatif/boş girdi ve belgelenmiş istisna testlerini içeren `pytest` paketi. |
-
-## Mimari Özeti
+## Architecture
 
 ```text
 src/tablo_otopsi/
-├── __init__.py        # Paket sürümü ve genel model dışa aktarımları
-├── __main__.py        # python -m tablo_otopsi giriş noktası
-├── models.py          # Çekirdek veri modelleri (Workbook, Sheet, Cell, AuditReport, ShadowReport)
-├── loader.py          # Saf Python OOXML (.xlsx) ve CSV okuyucu katmanı
-├── formula_parser.py  # Excel formül lexer, AST ayrıştırıcı, normalleştirici ve eşik çıkarıcı
-├── auditor.py         # Bağımlılık grafiği (DAG), döngü tespiti ve 'Bu Hücreye Dokunma' risk motoru
-├── evaluator.py       # Topolojik ve hata yayılımlı deterministik AST değerlendirici
-├── transpiler.py      # Baskın formül örüntülerinden bağımsız Python kod üreticisi
-├── shadow.py          # Paralel (shadow) çalıştırma ve kök neden sınıflandırıcı
-├── generator.py       # behavior_spec.md, JSON raporlar ve uç durum pytest üreticisi
-└── cli.py             # argparse tabanlı inspect, replay ve export komutları
+├── __init__.py
+├── __main__.py          # Entry point for `python -m tablo_otopsi`
+├── cli.py               # argparse CLI interface
+├── models.py            # Core dataclasses and domain models
+├── loader.py            # Pure-Python OOXML (.xlsx) and CSV reader
+├── formula_parser.py    # Excel formula AST parser and pattern normalizer
+├── auditor.py           # Dependency graph, structural auditor, and risk engine
+├── evaluator.py         # Deterministic Excel AST formula evaluator
+├── transpiler.py        # Standalone Python logic generator
+├── shadow.py            # Parallel shadow runner and row-by-row diffing
+└── generator.py         # Specification, risk report, and pytest suite generator
 ```
 
-## Test ve Statik Analiz
+## Installation
+
+Requires Python 3.12 or higher. Runtime uses the standard library only; `pytest` and `ruff` are used for testing and linting.
+
+```bash
+git clone <repository-url>
+cd tablo-otopsi
+pip install -e .
+```
+
+## Usage
+
+Run the tool against a spreadsheet using the module entry point:
+
+```bash
+python -m tablo_otopsi path/to/workbook.xlsx --output-dir ./report
+```
+
+Inspect command-line options:
+
+```bash
+python -m tablo_otopsi --help
+```
+
+## Testing & Linting
+
+Run the test suite (unit, integration, and end-to-end tests):
 
 ```bash
 pytest -q
+```
+
+Run static analysis and style checks:
+
+```bash
 ruff check .
 ```
 
-## Geliştirme İlerlemesi
+## Development Progress
 
-| ID | Görev | Durum |
-| :--- | :--- | :--- |
-| T1 | Proje iskeleti, çekirdek modeller ve `.xlsx` test üreticisi | Tamamlandı |
-| T2 | Saf Python OOXML (`.xlsx`) ve CSV okuyucu katmanı | Tamamlandı |
-| T3 | Excel formül AST ayrıştırıcı ve örüntü normalleştirici | Tamamlandı |
-| T4 | Bağımlılık grafiği, yapısal denetçi ve 'Dokunma' risk motoru | Tamamlandı |
-| T5 | Deterministik Excel AST formül değerlendiricisi | Tamamlandı |
-| T6 | Bağımsız Python mantık üreticisi ve paralel gölge çalıştırıcı | Tamamlandı |
-| T7 | Davranış spesifikasyonu, risk raporu ve uç durum `pytest` üreticisi | Tamamlandı |
-| T8 | CLI arayüzü, uçtan uca KOBİ entegrasyon testleri ve dokümantasyon | Tamamlandı |
+| Task | Description | Status |
+| :--- | :--- | :---: |
+| T1 | Project skeleton, core models, and `.xlsx` test fixture builder | Done |
+| T2 | Pure-Python OOXML (`.xlsx`) and CSV reader layer | Done |
+| T3 | Excel formula AST parser and pattern normalizer | Done |
+| T4 | Dependency graph, structural auditor, and "Do Not Touch" risk engine | Done |
+| T5 | Deterministic Excel AST formula evaluator | Done |
+| T6 | Standalone Python logic transpiler and parallel shadow runner | Done |
+| T7 | Behavioral specification, risk report, and edge-case `pytest` generator | Done |
+| T8 | CLI interface, end-to-end SMB integration tests, and documentation | Done |
+
+## Roadmap
+
+All planned core milestones (T1–T8) are complete. Future enhancements are not currently scheduled.
+
+## Tech Stack
+
+- **Runtime**: Python 3.12 standard library (`zipfile`, `xml.etree.ElementTree`, `csv`, `argparse`, `ast`, `dataclasses`, `json`, `pathlib`)
+- **Testing**: `pytest`
+- **Linting & Formatting**: `ruff`
