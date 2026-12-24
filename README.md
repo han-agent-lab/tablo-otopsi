@@ -57,6 +57,27 @@ Inspect command-line options:
 python -m tablo_otopsi --help
 ```
 
+## Example
+
+A sample pricing workbook is included at `examples/sample_pricing.xlsx` (built by the test fixture `create_sample_pricing_xlsx`).
+
+```bash
+python -m tablo_otopsi replay examples/sample_pricing.xlsx
+```
+
+The CLI reports in Turkish. Here the shadow run finds four cells that differ from the dominant formula because of manual overrides:
+
+```text
+Kontrol Edilen: 8 | Eşleşen: 4 | Fark: 4 | Eşleşme Oranı: %50.00
+Kök Neden Dağılımı:
+  - MANUAL_OVERRIDE: 4
+İlk Farklar (İlk 15):
+  - Fiyatlandirma!E4 [MANUAL_OVERRIDE]: beklenen=0.25, uretilen=0.15
+  - Fiyatlandirma!F4 [MANUAL_OVERRIDE]: beklenen=1350.0, uretilen=1530.0
+  - Fiyatlandirma!E5 [MANUAL_OVERRIDE]: beklenen=0.2, uretilen=0.15
+  - Fiyatlandirma!F5 [MANUAL_OVERRIDE]: beklenen=1200.0, uretilen=1275.0
+```
+
 ## Testing & Linting
 
 Run the test suite (unit, integration, and end-to-end tests):
