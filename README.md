@@ -6,6 +6,19 @@
 
 Small and medium-sized businesses often accumulate critical pricing, approval, and operational logic inside `.xlsx` and `.csv` spreadsheets that lack version control, tests, or clear documentation. **Tablo Otopsi** is a zero-dependency Python 3.12 CLI tool that parses these workbooks directly, exposes hidden columns, external links, conditional formula chains, and manual overrides, transpiles the extracted logic into standalone Python code, runs it in shadow mode against historical rows to produce a row-by-row diff report, and generates a Turkish behavioral specification, a "Do Not Touch This Cell" risk register, and an edge-case `pytest` suite.
 
+## Türkçe Özet
+
+Tablo Otopsi, Excel ve CSV tablolarındaki gizli iş mantığını inceleyen bir komut satırı aracıdır. Üç komutu vardır:
+
+- `inspect`: gizli sayfa, satır ve sütunları, dış bağlantıları ve riskli hücreleri listeler.
+- `replay`: baskın formül mantığını Python koduna dönüştürür ve tablodaki satırlarla karşılaştırır.
+- `export`: JSON raporlarını, davranış spesifikasyonunu, Python kodunu ve `pytest` paketini bir klasöre yazar.
+
+```bash
+python -m tablo_otopsi inspect examples/sample_pricing.xlsx
+python -m tablo_otopsi export examples/sample_pricing.xlsx --out report
+```
+
 ## Features
 
 - **Pure-Python `.xlsx` & `.csv` Ingestion (`loader.py`)**: Reads OOXML spreadsheets and CSV files using only the Python standard library (`zipfile`, `xml.etree.ElementTree`, `csv`), capturing values, formulas, hidden rows/columns, and workbook metadata.
